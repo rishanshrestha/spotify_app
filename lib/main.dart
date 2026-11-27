@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import 'data/music_data.dart';
@@ -6,9 +7,12 @@ import 'models/playlist.dart';
 
 import 'services/audio_service.dart';
 
+import 'screens/login_screen.dart';
+import 'screens/dashboard_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/library_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/player_screen.dart';
 
 import 'widgets/mini_player.dart';
@@ -36,7 +40,9 @@ class SpotifyApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const MainScreen(),
+
+      // Open the login page first.
+      home: const LoginScreen(),
     );
   }
 }
@@ -57,8 +63,6 @@ class _MainScreenState extends State<MainScreen> {
   Song? currentSong;
   List<Song> currentQueue = songs;
 
-  bool isPlayerOpen = false;
-
   void playSong(Song song) {
     final index = currentQueue.indexWhere(
       (item) => item.id == song.id,
@@ -71,7 +75,10 @@ class _MainScreenState extends State<MainScreen> {
       currentSongIndex = songs.indexWhere(
         (item) => item.id == song.id,
       );
-      if (currentSongIndex < 0) currentSongIndex = 0;
+
+      if (currentSongIndex < 0) {
+        currentSongIndex = 0;
+      }
     }
 
     setState(() {
@@ -79,13 +86,13 @@ class _MainScreenState extends State<MainScreen> {
     });
 
     audioService.playSong(song).catchError((Object error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unable to play song: $error'),
-          ),
-        );
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to play song: $error'),
+        ),
+      );
     });
   }
 
@@ -100,13 +107,13 @@ class _MainScreenState extends State<MainScreen> {
 
     audioService.playSong(playlist.songs.first).catchError(
       (Object error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Unable to play song: $error'),
-            ),
-          );
-        }
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Unable to play song: $error'),
+          ),
+        );
       },
     );
   }
@@ -132,7 +139,9 @@ class _MainScreenState extends State<MainScreen> {
 
   void togglePlayPause() {
     if (currentSong == null) {
-      playSong(songs.first);
+      if (songs.isNotEmpty) {
+        playSong(songs.first);
+      }
       return;
     }
 
@@ -150,7 +159,7 @@ class _MainScreenState extends State<MainScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => PlayerScreen(
-          song: currentSong,
+          song: currentSong!,
           player: audioService.player,
           onPlayPause: togglePlayPause,
           onNext: nextSong,
@@ -162,18 +171,51 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget buildCurrentScreen() {
     switch (selectedIndex) {
-      case 1:
-        return SearchScreen(
+      case 0:
+        return DashboardScreen(
           onSongTap: playSong,
-        );
-      case 2:
-        return LibraryScreen(
           onPlaylistTap: playPlaylist,
+          onNavigateToHome: () => setState(() => selectedIndex = 1),
+          onNavigateToSearch: () => setState(() => selectedIndex = 2),
+          onNavigateToLibrary: () => setState(() => selectedIndex = 3),
+          onNavigateToProfile: () => setState(() => selectedIndex = 4),
         );
-      default:
+
+      case 1:
         return HomeScreen(
           onSongTap: playSong,
           onPlaylistTap: playPlaylist,
+        );
+
+      case 2:
+        return SearchScreen(
+          onSongTap: playSong,
+        );
+
+      case 3:
+        return LibraryScreen(
+          onPlaylistTap: playPlaylist,
+        );
+
+      case 4:
+        return ProfileScreen(
+          onLogout: () {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+            );
+          },
+        );
+
+      default:
+        return DashboardScreen(
+          onSongTap: playSong,
+          onPlaylistTap: playPlaylist,
+          onNavigateToHome: () => setState(() => selectedIndex = 1),
+          onNavigateToSearch: () => setState(() => selectedIndex = 2),
+          onNavigateToLibrary: () => setState(() => selectedIndex = 3),
+          onNavigateToProfile: () => setState(() => selectedIndex = 4),
         );
     }
   }
@@ -192,6 +234,7 @@ class _MainScreenState extends State<MainScreen> {
           Expanded(
             child: buildCurrentScreen(),
           ),
+
           StreamBuilder(
             stream: audioService.player.playerStateStream,
             builder: (context, snapshot) {
@@ -206,6 +249,7 @@ class _MainScreenState extends State<MainScreen> {
               );
             },
           ),
+
           BottomNavBar(
             selectedIndex: selectedIndex,
             onTap: (index) {
@@ -219,3 +263,4 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 }
+

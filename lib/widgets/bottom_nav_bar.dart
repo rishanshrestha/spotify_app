@@ -22,6 +22,11 @@ class BottomNavBar extends StatelessWidget {
       showUnselectedLabels: true,
       items: const [
         BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          activeIcon: Icon(Icons.dashboard),
+          label: 'Dashboard',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.home_outlined),
           activeIcon: Icon(Icons.home),
           label: 'Home',
@@ -34,6 +39,11 @@ class BottomNavBar extends StatelessWidget {
           icon: Icon(Icons.library_music_outlined),
           activeIcon: Icon(Icons.library_music),
           label: 'Library',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_outline),
+          activeIcon: Icon(Icons.person),
+          label: 'Profile',
         ),
       ],
     );
